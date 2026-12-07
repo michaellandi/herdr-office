@@ -321,8 +321,12 @@ test('a q typed into a field is a letter, not a way out of the office', async ()
     await office.until('the filter field', () => office.onScreen('to narrow the floor'));
     office.type('q');
     await office.until('the q in the filter', () => office.onScreen('/q_'));
+    const beforeEsc = office.screen().length;
     office.type('\x1b');
-    await office.until('the filter to close', () => office.onScreen('1 desk '));
+    // onScreen() searches the whole stdout history, so "1 desk " is already
+    // true from ready(). Wait for closeFilter()'s redraw before typing `a`,
+    // or `a` can land in the still-open filter (or in the same stdin chunk as esc).
+    await office.until('the filter to close', () => office.screen().length > beforeEsc);
     office.type('a');
     await office.until('the assign field', () => office.onScreen('enter to send it'));
     for (const key of 'fix the query') {
